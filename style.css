@@ -339,3 +339,71 @@ body.m.nog #fab{bottom:12px}
 .fact button{flex:1;height:38px;border-radius:19px;background:var(--chip);font:500 13px/38px Roboto,"Noto Sans TC",sans-serif;display:flex;align-items:center;justify-content:center;gap:6px}
 .fact button:hover{background:var(--chip-h)}
 .fact .ms{font-size:20px}
+
+/* channel page — measured on youtube.com/@handle (banner 1284x207 r16, avatar 160, name 36/50 700, tabs 48, 3 video cols gap 16 mb 32, 6 Shorts cols) */
+.ch-top,.ch-tabs>div,.ch-body{max-width:1284px;margin:0 auto;width:calc(100% - 48px)}
+.ch-banner{aspect-ratio:6.2/1;border-radius:16px;overflow:hidden;background:var(--ph)}
+.ch-banner img{width:100%;height:100%;object-fit:cover;display:block}
+.ch-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;padding:16px 0 4px}
+.ch-head>.av{grid-row:1/span 2}
+.ch-head>.av{width:160px;height:160px;margin:18px 16px 18px 0;font-size:64px}
+.ch-info{min-width:0;flex:1}
+.ch-info h1{font:700 36px/50px Roboto,"Noto Sans TC",sans-serif}
+.ch-meta{font:400 14px/20px Roboto,"Noto Sans TC",sans-serif;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-meta b{font-weight:500;color:var(--text)}
+.ch-meta i{font-style:normal;margin:0 4px}
+.ch-desc{font:400 14px/20px Roboto,"Noto Sans TC",sans-serif;color:var(--text2);margin-top:12px;max-width:600px;display:flex}
+.ch-desc span{overflow:hidden;white-space:nowrap;min-width:0}
+.ch-desc b{font-weight:500;color:var(--text);flex:none}
+.ch-act{margin:12px 0 8px}
+.ch-tabs{border-bottom:1px solid var(--line);position:sticky;top:56px;background:var(--bg);z-index:9}
+.ch-tabs>div{display:flex;height:48px;align-items:center}
+.ch-tabs a{font:500 16px/22px Roboto,"Noto Sans TC",sans-serif;color:var(--text2);margin-right:24px;min-width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-bottom:2px solid transparent;border-top:2px solid transparent;cursor:pointer;flex:none}
+.ch-tabs a:hover{color:var(--text)}
+.ch-tabs a.on{color:var(--text);border-bottom-color:var(--text)}
+.ch-body{padding-bottom:80px}
+.ch-chips{padding:16px 12px 0;height:48px;margin:0 -12px}
+.ch-chips .chip{margin-right:8px}
+.ch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;margin:24px -12px 0}
+.ch-grid .card{margin-bottom:32px}
+.ch-sgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 4px;margin:24px 0 0}
+.ch-sgrid .scard{margin-bottom:28px}
+.ch-sec{font:700 20px/28px Roboto,"Noto Sans TC",sans-serif;margin-top:24px}
+.ch-sec+.ch-grid,.ch-sec+.ch-sgrid{margin-top:16px}
+[data-ch]{cursor:pointer}
+@media(max-width:1100px){.ch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ch-sgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.ch-head>.av{width:120px;height:120px}}
+/* phone channel page — measured on m.youtube.com at 375px (header padding 16, banner 343x55 mb 16, avatar 72 mr 16, name 24/32, rows 12/18, subscribe 343x40, tabs 48 padding 0 14, list rows 160x90 thumb, Shorts 2 cols 1px gap) */
+body.m .ch-top,body.m .ch-tabs>div,body.m .ch-body{width:auto;max-width:none}
+body.m .ch-top{padding:16px}
+body.m .ch-banner{margin-bottom:16px}
+body.m .ch-head{padding:0}
+body.m .ch-head>.av{width:72px;height:72px;margin:0 16px 0 0;font-size:28px;grid-row:auto}
+body.m .ch-info h1{font-size:24px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.m .ch-meta{font-size:12px;line-height:18px;white-space:normal}
+body.m .ch-meta b{display:block}
+body.m .ch-meta span{display:block;margin-top:2px}
+body.m .ch-meta .d1{display:none}
+body.m .ch-more{grid-column:1/-1}
+body.m .ch-desc{font-size:12px;line-height:18px;max-width:none}
+body.m .ch-act{margin:12px 0 0}
+body.m .ch-act .pill{width:100%;justify-content:center}
+body.m .ch-tabs{top:48px}
+body.m .ch-tabs>div{padding:0 14px;overflow-x:auto;scrollbar-width:none}
+body.m .ch-tabs>div::-webkit-scrollbar{display:none}
+body.m .ch-chips{margin:0;padding:16px 16px 0}
+body.m .ch-grid{display:block;margin:16px 0 0}
+body.m .ch-grid .card{display:flex;margin:0;padding:12px 0 0 12px}
+body.m .ch-grid .card .thumb{width:160px;height:90px;flex:none;border-radius:8px}
+body.m .ch-grid .info{flex:1;min-width:0;padding:0}
+body.m .ch-grid .info .txt{margin:0;padding:0 8px;flex:1;min-width:0}
+body.m .ch-grid .info h3{-webkit-line-clamp:3;margin:0}
+body.m .ch-grid .mrow{line-height:15px}
+body.m .ch-sgrid{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0 0;gap:0 1px}
+body.m .ch-sgrid .scard{margin-bottom:1px;border-radius:0}
+body.m .ch-sgrid .scard .thumb{border-radius:0}
+body.m .ch-sgrid .scard h3{display:none}
+body.m .ch-sgrid .scard .sm{padding:8px}
+body.m .ch-sgrid .scard .sub{line-height:18px}
+body.m .ch-sec{margin:24px 12px 0;font-size:18px;line-height:22px}
+body.m .ch-sec+.ch-grid,body.m .ch-sec+.ch-sgrid{margin-top:0}
+body.m .ch-sec+.ch-sgrid{margin-top:12px}

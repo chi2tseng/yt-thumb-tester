@@ -1,5 +1,8 @@
 'use strict';
 const D = window.YT_DATA || { videos: [], shorts: [] };
+const CH = D.channels || {}, CK = {}; // channel pages: by channel name / by key
+for (const n in CH) CK[CH[n].key] = { ...CH[n], channel: n };
+const cha = name => CH[name] ? ` data-ch="${CH[name].key}"` : '';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rnd = n => Math.floor(Math.random() * n);
@@ -27,15 +30,15 @@ function dur(s) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
 }
 const COLORS = ['#ef5350', '#ab47bc', '#5c6bc0', '#0288d1', '#00897b', '#7cb342', '#f57c00', '#6d4c41', '#546e7a'];
-function avatar(name, img) {
-  if (img) return `<div class="av"><img src="${esc(img)}" loading="lazy" referrerpolicy="no-referrer"></div>`;
+function avatar(name, img, at = '') {
+  if (img) return `<div class="av"${at}><img src="${esc(img)}" loading="lazy" referrerpolicy="no-referrer"></div>`;
   const s = String(name || '?'); let k = 0; for (const c of s) k += c.codePointAt(0);
-  return `<div class="av" style="background:${COLORS[k % COLORS.length]}">${esc([...s.replace(/^@/, '')][0] || '?').toUpperCase()}</div>`;
+  return `<div class="av"${at} style="background:${COLORS[k % COLORS.length]}">${esc([...s.replace(/^@/, '')][0] || '?').toUpperCase()}</div>`;
 }
 
 /* ---------- state (my thumbnails) ---------- */
 const KEY = 'ytsim.v1';
-let S = { profile: { channel: '我的頻道', avatar: null, subs: '1.2萬' }, items: [], theme: 'auto', device: 'auto', lang: 'zhmix' };
+let S = { profile: { channel: '我的頻道', avatar: null, subs: '1.2萬' }, items: [], theme: 'auto', device: 'auto', lang: 'zhmix', years: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
 function applyTheme() {
   const dark = S.theme === 'dark' || (S.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -66,8 +69,9 @@ const mine = it => ({
   thumb: it.thumb, fb: '', vs: it.views || '0', age: it.age || '', dur: it.dur || '',
   subs: S.profile.subs ? S.profile.subs + '位訂閱者' : '', likes: '1024'
 });
+const extra = new Map(); // videos opened from a channel page
 const myVideos = () => S.items.filter(i => i.thumb).map(mine);
-const byId = id => { const m = S.items.find(i => i.id === id); if (m) return mine(m); const v = D.videos.find(v => v.id === id); return v ? real(v) : null; };
+const byId = id => { const m = S.items.find(i => i.id === id); if (m) return mine(m); const v = D.videos.find(v => v.id === id); return v ? real(v) : extra.get(id) || null; };
 /* recommendation language mix: 'zhmix' approximates what a Chinese-speaking viewer gets (mostly zh, some en/ja) */
 const LANGW = { zhmix: { zh: 0.7, en: 0.2, ja: 0.1 }, zh: { zh: 1 }, en: { en: 1 }, ja: { ja: 1 }, all: null };
 function picker(items) {
@@ -82,7 +86,10 @@ function picker(items) {
   };
 }
 function stream(excludeId) {
-  const nx = picker(D.videos.filter(v => v.id !== excludeId));
+  const t0 = S.years ? Date.now() / 1000 - S.years * 31557600 : 0; // only videos uploaded in the last N years
+  let pool = D.videos.filter(v => v.id !== excludeId && (!t0 || v.ts >= t0));
+  if (pool.length < 30) pool = D.videos.filter(v => v.id !== excludeId);
+  const nx = picker(pool);
   return () => real(nx());
 }
 /* take n from stream, drop my videos into random distinct slots among the first `within` */
@@ -99,12 +106,12 @@ const nextShort = () => shortNext();
 /* ---------- templates ---------- */
 const img = v => `<img src="${esc(v.thumb)}" loading="lazy" referrerpolicy="no-referrer"${v.fb ? ` onload="tf(this,'${v.fb}')" onerror="tf(this,'${v.fb}')"` : ''}>`;
 const thumb = v => `<div class="thumb">${img(v)}${v.dur ? `<span class="dur">${v.dur}</span>` : ''}</div>`;
-const stats = v => `${I('play', 12)}<span class="d-only">${esc(v.vs)}</span><span class="m-only">觀看次數：${esc(v.vs)}次</span>${v.age ? `<span class="dl"></span><span>${esc(v.age)}</span>` : ''}`;
+const stats = v => `${v.vs ? `${I('play', 12)}<span class="d-only">${esc(v.vs)}</span><span class="m-only">觀看次數：${esc(v.vs)}次</span>` : ''}${v.age ? `${v.vs ? '<span class="dl"></span>' : ''}<span>${esc(v.age)}</span>` : ''}`;
 const card = v => `<a class="card" href="#/watch/${v.id}">${thumb(v)}
-  <div class="info">${avatar(v.channel, v.avatar)}<div class="txt"><h3 title="${esc(v.title)}">${esc(v.title)}</h3>
-  <div class="mrow"><span class="ch">${esc(v.channel)}</span><span class="dl"></span>${stats(v)}</div></div><span class="ibtn kebab">${I('kebab')}</span></div></a>`;
+  <div class="info">${avatar(v.channel, v.avatar, cha(v.channel))}<div class="txt"><h3 title="${esc(v.title)}">${esc(v.title)}</h3>
+  <div class="mrow"><span class="ch"${cha(v.channel)}>${esc(v.channel)}</span><span class="dl"></span>${stats(v)}</div></div><span class="ibtn kebab">${I('kebab')}</span></div></a>`;
 const compact = v => `<a class="cv" href="#/watch/${v.id}">${thumb(v)}
-  <div class="txt"><h3 title="${esc(v.title)}">${esc(v.title)}</h3><div class="mrow"><span class="ch">${esc(v.channel)}</span></div><div class="mrow">${stats(v)}</div></div>
+  <div class="txt"><h3 title="${esc(v.title)}">${esc(v.title)}</h3><div class="mrow"><span class="ch"${cha(v.channel)}>${esc(v.channel)}</span></div><div class="mrow">${stats(v)}</div></div>
   <span class="ibtn kebab">${I('kebab')}</span></a>`;
 const SFB = id => `tf(this,'https://i.ytimg.com/vi/${id}/hq720.jpg','https://i.ytimg.com/vi/${id}/hqdefault.jpg')`;
 const scard = (s, i) => `<a class="scard" href="#/shorts/${s.id}">
@@ -122,7 +129,7 @@ function buildChrome() {
   const hd = t => `<a class="hd" href="#/"><span>${t}</span>${I('chevR', 16)}</a>`;
   const seen = new Set(), chans = D.videos.filter(v => v.avatar && !seen.has(v.channel) && seen.add(v.channel)).slice(0, 7);
   $('#guide').innerHTML = `<div class="gsec">${g('home', '首頁', 1)}<a href="#/shorts">${I('shorts')}<span>Shorts</span></a></div>
-    <div class="gsec">${hd('訂閱內容')}${chans.map((c, i) => `<a href="#/">${avatar(c.channel, c.avatar)}<span>${esc(c.channel)}</span>${i < 2 ? '<i></i>' : ''}</a>`).join('')}${g('chevD', '顯示更多')}</div>
+    <div class="gsec">${hd('訂閱內容')}${chans.map((c, i) => `<a href="${CH[c.channel] ? '#/channel/' + CH[c.channel].key : '#/'}">${avatar(c.channel, c.avatar)}<span>${esc(c.channel)}</span>${i < 2 ? '<i></i>' : ''}</a>`).join('')}${g('chevD', '顯示更多')}</div>
     <div class="gsec">${hd('個人中心')}${g('channel', '你的頻道')}${g('history', '觀看記錄')}${g('playlist', '播放清單')}${g('clock', '稍後觀看')}${g('like', '喜歡的影片')}${g('video', '你的影片')}${g('download', '已下載的內容')}${g('chevD', '顯示更多')}</div>
     <div class="gsec"><h3>更多 YouTube 功能</h3>${g('premium', 'YouTube Premium')}${g('ytmusic', 'YouTube Music')}${g('kids', 'YouTube Kids')}${g('labs', 'YouTube Labs')}</div>
     <div class="gsec"><h3>探索</h3>${g('music', '音樂')}${g('movie', '電影')}${g('live', '直播')}${g('chevD', '顯示更多')}</div>
@@ -143,6 +150,8 @@ function buildChrome() {
 }
 $('#scrim').onclick = () => document.body.classList.remove('drawer');
 document.addEventListener('click', e => { if (e.target.closest('[data-set]')) openSettings(); });
+/* channel name / avatar inside a video link opens the channel page instead */
+document.addEventListener('click', e => { const c = e.target.closest('[data-ch]'); if (c) { e.preventDefault(); location.hash = '#/channel/' + c.dataset.ch; } });
 
 /* ---------- home: rows of `cols`, Shorts shelf after row 1, row 2, then every 3 rows (order measured on youtube.com) ---------- */
 let cols = 4, H = null, homeY = 0;
@@ -182,7 +191,7 @@ function buildWatch(id) {
   $('#watch').innerHTML = `<div class="primary">
     <div class="player"><a class="back m-only" href="#/">${I('chevD')}</a>${img(v)}<div class="pc"><div class="pbar"><i></i></div><div class="pbtns">${ic('play_arrow')}${ic('skip_next')}${ic('volume_up')}<span class="t">0:07 / ${v.dur || '10:00'}</span><span class="sp"></span>${ic('subtitles')}${ic('settings')}${ic('picture_in_picture_alt')}${ic('crop_16_9')}${ic('fullscreen')}</div></div></div>
     <h1 class="w-title">${esc(v.title)}</h1>
-    <div class="owner">${avatar(v.channel, v.avatar)}<div class="who"><div class="nm">${esc(v.channel)}</div><div class="sc">${v.subs}</div></div>
+    <div class="owner">${avatar(v.channel, v.avatar, cha(v.channel))}<div class="who"${cha(v.channel)}><div class="nm">${esc(v.channel)}</div><div class="sc">${v.subs}</div></div>
       <button class="pill inv">訂閱</button>
       <div class="acts"><span class="seg"><button class="pill">${I('like')}<span>${v.likes}</span></button><button class="pill">${I('dislike')}</button></span>${rb(I('share'), '分享')}${rb(SVG.ask, '提問')}${rb(I('save'), '儲存')}<button class="pill round d-only">${I('moreH')}</button></div></div>
     <div class="desc"><b>觀看次數：${esc(v.vs)}次</b><b>${esc(v.age)}</b><br><span style="font-weight:500">…更多內容</span></div>
@@ -196,6 +205,47 @@ function buildWatch(id) {
 }
 const sideMore = () => $('#side').insertAdjacentHTML('beforeend', Array.from({ length: 20 }, sideNext).map(mobile ? card : compact).join(''));
 
+/* ---------- channel page (measured on youtube.com/@handle/videos: 1284px column, 3 video / 6 Shorts columns) ---------- */
+let C = null;
+const loadCh = key => new Promise(r => {
+  if (window.YT_CH?.[key]) return r(window.YT_CH[key]);
+  const s = document.createElement('script'); s.src = `data/ch/${key}.js`; s.onload = () => r(window.YT_CH?.[key]); s.onerror = () => r(null); document.head.append(s);
+});
+const chVid = (c, a) => { const v = real({ id: a[0], title: a[1], views: a[2], duration: a[3], ts: a[4], channel: c.channel, avatar: c.avatar, subs: c.subs }); if (!a[2]) v.vs = ''; extra.set(v.id, v); return v; };
+const ccard = v => `<a class="card cc" href="#/watch/${v.id}">${thumb(v)}<div class="info"><div class="txt"><h3 title="${esc(v.title)}">${esc(v.title)}</h3><div class="mrow">${stats(v)}</div></div><span class="ibtn kebab">${I('kebab')}</span></div></a>`;
+const cshort = a => scard({ id: a[0], title: a[1], views: a[2] }, 1);
+async function buildChannel(key, tab) {
+  const c = CK[key]; if (!c) { location.hash = '#/'; return; }
+  const el = $('#channel');
+  if (!C || C.key !== key) {
+    el.innerHTML = ''; const data = await loadCh(key) || { videos: [], shorts: [] };
+    if (page !== 'channel' || location.hash.split('/')[2] !== key) return;
+    C = { key, data, sort: 'new' };
+  }
+  const d = C.data, tabs = [['home', '首頁'], ['videos', '影片']].concat(d.shorts.length ? [['shorts', 'Shorts']] : []);
+  C.tab = tabs.some(t => t[0] === tab) ? tab : 'home'; C.i = 0;
+  const vs = d.videos.slice();
+  if (C.sort === 'pop' || C.tab === 'home') vs.sort((a, b) => b[2] - a[2]); else if (C.sort === 'old') vs.reverse();
+  C.list = C.tab === 'shorts' ? d.shorts : vs;
+  const meta = `<b>${esc(c.handle || '')}</b><i class="d1">•</i><span>${[c.subs ? subsFmt(c.subs) + '位訂閱者' : '', (c.videoCount || d.videos.length) + ' 部影片'].filter(Boolean).join('<i>•</i>')}</span>`;
+  el.innerHTML = `<div class="ch-top">${c.banner ? `<div class="ch-banner"><img src="${esc(c.banner)}" referrerpolicy="no-referrer"></div>` : ''}
+    <div class="ch-head">${avatar(c.channel, c.avatar)}<div class="ch-info"><h1>${esc(c.channel)}</h1><div class="ch-meta">${meta}</div></div>
+      <div class="ch-more">${c.description ? `<div class="ch-desc"><span>${esc(c.description.split('\n')[0])}</span><b>…顯示更多</b></div>` : ''}
+      <div class="ch-act"><button class="pill inv">訂閱</button></div></div></div></div>
+    <div class="ch-tabs"><div>${tabs.map(t => `<a href="#/channel/${key}/${t[0]}"${t[0] === C.tab ? ' class="on"' : ''}>${t[1]}</a>`).join('')}<a>播放清單</a><a>貼文</a><span class="ibtn d-only">${I('search')}</span></div></div>
+    <div class="ch-body">${C.tab === 'home'
+      ? `<h2 class="ch-sec">熱門影片</h2><div class="ch-grid">${vs.slice(0, 6).map(a => ccard(chVid(c, a))).join('')}</div>` + (d.shorts.length ? `<h2 class="ch-sec">Shorts</h2><div class="ch-sgrid">${d.shorts.slice(0, 6).map(cshort).join('')}</div>` : '')
+      : `<div class="ch-chips">${C.tab === 'videos' ? [['new', '最新'], ['pop', '熱門'], ['old', '最舊']].map(o => `<button class="chip${C.sort === o[0] ? ' on' : ''}" data-sort="${o[0]}">${o[1]}</button>`).join('') : '<button class="chip on">最新</button>'}</div><div class="${C.tab === 'shorts' ? 'ch-sgrid' : 'ch-grid'}" id="chList"></div>`}</div>`;
+  fill();
+}
+function chMore() {
+  const box = $('#chList'); if (!box || C.i >= C.list.length) return false;
+  const part = C.list.slice(C.i, C.i += 36), c = CK[C.key];
+  box.insertAdjacentHTML('beforeend', part.map(C.tab === 'shorts' ? cshort : a => ccard(chVid(c, a))).join(''));
+  return true;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b && C) { C.sort = b.dataset.sort; buildChannel(C.key, C.tab); } });
+
 /* ---------- shorts player ---------- */
 let spList = [], spI = 0;
 function buildShorts(id) {
@@ -207,7 +257,7 @@ function buildShorts(id) {
   }
   const s = spList[spI];
   $('#shorts').innerHTML = `<div class="sp-v"><img src="https://i.ytimg.com/vi/${s.id}/oar2.jpg" referrerpolicy="no-referrer" onload="${SFB(s.id)}" onerror="${SFB(s.id)}">
-    <div class="sp-o"><div class="r">${avatar(s.channel)}${esc(s.handle || s.channel)}<button class="pill">訂閱</button></div><div>${esc(s.title)}</div></div></div>
+    <div class="sp-o"><div class="r"><span${cha(s.channel)} style="display:contents">${avatar(s.channel, CH[s.channel]?.avatar)}${esc(s.handle || s.channel)}</span><button class="pill">訂閱</button></div><div>${esc(s.title)}</div></div></div>
     <div class="sp-a">${[['like', num(Math.max(1, Math.round(s.views * 0.04)))], ['dislike', '不喜歡'], ['sort', num(Math.max(1, Math.round(s.views * 0.0012)))], ['share', '分享'], ['kebab', '']].map(a => `<div><button class="ibtn">${I(a[0])}</button><br>${a[1]}</div>`).join('')}</div>
     <div class="sp-nav"><button class="ibtn" onclick="spGo(-1)">${ic('arrow_upward')}</button><button class="ibtn" onclick="spGo(1)">${ic('arrow_downward')}</button></div>`;
 }
@@ -226,25 +276,26 @@ addEventListener('touchend', e => { if (ty === null || $('#shorts').hidden) retu
 let page = 'home';
 function fill() {
   let guard = 0;
-  while (guard++ < 8 && document.documentElement.scrollHeight - scrollY - innerHeight < 1800) {
-    if (page === 'home' && H) homeMore(); else if (page === 'watch' && sideNext && $('#side')) sideMore(); else break;
+  while (guard++ < 8 && page !== 'shorts' && document.documentElement.scrollHeight - scrollY - innerHeight < 1800) {
+    if (page === 'home' && H) homeMore(); else if (page === 'watch' && sideNext && $('#side')) sideMore(); else if (page === 'channel' && C && chMore()) continue; else break;
   }
 }
 addEventListener('scroll', fill, { passive: true });
 addEventListener('resize', () => {
   const dev = applyDevice(), c = setCols();
-  if (dev && page === 'watch') return route();
+  if (dev && (page === 'watch' || page === 'channel')) return route();
   if ((dev || c) && page === 'home') layoutHome();
   fill();
 });
 function route() {
-  const [, p, id] = location.hash.split('/');
+  const [, p, id, sub] = location.hash.split('/');
   if (page === 'home') homeY = scrollY;
-  page = p === 'watch' ? 'watch' : p === 'shorts' ? 'shorts' : 'home';
-  $('#home').hidden = page !== 'home'; $('#watch').hidden = page !== 'watch'; $('#shorts').hidden = page !== 'shorts';
+  page = p === 'watch' ? 'watch' : p === 'shorts' ? 'shorts' : p === 'channel' ? 'channel' : 'home';
+  $('#home').hidden = page !== 'home'; $('#watch').hidden = page !== 'watch'; $('#shorts').hidden = page !== 'shorts'; $('#channel').hidden = page !== 'channel';
   document.body.classList.toggle('nog', page === 'watch'); document.body.classList.remove('drawer');
   if (page === 'watch') { buildWatch(id); scrollTo(0, 0); }
   else if (page === 'shorts') { buildShorts(id); scrollTo(0, 0); }
+  else if (page === 'channel') { const same = C && C.key === id; buildChannel(id, sub); if (!same) scrollTo(0, 0); }
   else { if (setCols()) layoutHome(); scrollTo(0, homeY); fill(); }
 }
 addEventListener('hashchange', route);
@@ -371,6 +422,7 @@ function drawFab() {
   fabMenu.innerHTML = `<label>裝置</label>${seg('device', S.device, [['desktop', '電腦版'], ['mobile', '手機 App'], ['auto', '自動']])}
     <label>頁面</label>${seg('page', page, [['home', '主頁'], ['watch', '影片頁'], ['shorts', 'Shorts']])}
     <label>推薦語言</label>${seg('lang', S.lang, [['zhmix', '中文為主'], ['zh', '中'], ['en', '英'], ['ja', '日'], ['all', '全部']])}
+    <label>上傳時間</label>${seg('years', String(S.years || 0), [['0', '不限'], ['1', '1 年內'], ['2', '2 年內'], ['3', '3 年內'], ['5', '5 年內']])}
     <label>外觀</label>${seg('theme', S.theme, [['dark', '深色'], ['light', '淺色'], ['auto', '跟隨系統']])}
     <div class="fact"><button data-f="edit">${ic('image')}修改我的縮圖</button><button data-f="shuffle">${ic('shuffle')}重新洗牌</button></div>`;
 }
@@ -384,6 +436,7 @@ fabMenu.onclick = e => {
   if (f === 'edit') { toggleFab(false); return openSettings(); }
   if (f === 'shuffle') { toggleFab(false); if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); return; }
   if (f === 'lang') { S.lang = v; saveS(); shortNext = picker(D.shorts); spList = []; if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); }
+  if (f === 'years') { S.years = +v; saveS(); if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); }
   if (f === 'theme') { S.theme = v; saveS(); applyTheme(); }
   if (f === 'device') { S.device = v; saveS(); applyDevice(); setCols(); if (page === 'home') layoutHome(); else route(); }
   if (f === 'page') {
