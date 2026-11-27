@@ -350,6 +350,35 @@ modal.addEventListener('dragover', e => { const d = e.target.closest('.drop'); i
 modal.addEventListener('dragleave', e => e.target.closest('.drop')?.classList.remove('over'));
 modal.addEventListener('drop', e => { const d = e.target.closest('.drop'); if (d) { e.preventDefault(); setThumb(+d.closest('.item').dataset.i, e.dataTransfer.files[0]); } });
 
+/* ---------- floating control panel ---------- */
+const fab = $('#fab'), fabMenu = $('#fabMenu');
+function drawFab() {
+  const seg = (grp, cur, opts) => `<div class="fseg">${opts.map(o => `<button data-f="${grp}" data-v="${o[0]}"${cur === o[0] ? ' class="on"' : ''}>${o[1]}</button>`).join('')}</div>`;
+  fabMenu.innerHTML = `<label>裝置</label>${seg('device', S.device, [['desktop', '電腦版'], ['mobile', '手機 App'], ['auto', '自動']])}
+    <label>頁面</label>${seg('page', page, [['home', '主頁'], ['watch', '影片頁'], ['shorts', 'Shorts']])}
+    <label>外觀</label>${seg('theme', S.theme, [['dark', '深色'], ['light', '淺色'], ['auto', '跟隨系統']])}
+    <div class="fact"><button data-f="edit">${ic('image')}修改我的縮圖</button><button data-f="shuffle">${ic('shuffle')}重新洗牌</button></div>`;
+}
+const saveS = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+function toggleFab(open) { fabMenu.hidden = !open; fab.classList.toggle('open', open); if (open) drawFab(); }
+$('#fabBtn').onclick = () => toggleFab(fabMenu.hidden);
+document.addEventListener('click', e => { if (!fabMenu.hidden && !e.composedPath().includes(fab)) toggleFab(false); });
+fabMenu.onclick = e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  const f = b.dataset.f, v = b.dataset.v;
+  if (f === 'edit') { toggleFab(false); return openSettings(); }
+  if (f === 'shuffle') { toggleFab(false); if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); return; }
+  if (f === 'theme') { S.theme = v; saveS(); applyTheme(); }
+  if (f === 'device') { S.device = v; saveS(); applyDevice(); setCols(); if (page === 'home') layoutHome(); else route(); }
+  if (f === 'page') {
+    const rv = D.videos.length ? D.videos[rnd(D.videos.length)].id : '';
+    const h = v === 'home' ? '#/' : v === 'shorts' ? '#/shorts' : '#/watch/' + rv;
+    if (location.hash === h || (v === 'home' && page === 'home')) { if (v === 'home') scrollTo(0, 0); } else location.hash = h;
+    return setTimeout(drawFab, 60);
+  }
+  drawFab();
+};
+
 /* ---------- boot ---------- */
 applyTheme(); applyDevice(); buildChrome(); setCols(); buildHome(); route();
 if (!S.items.length) openSettings();
