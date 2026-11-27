@@ -35,7 +35,7 @@ function avatar(name, img) {
 
 /* ---------- state (my thumbnails) ---------- */
 const KEY = 'ytsim.v1';
-let S = { profile: { channel: '我的頻道', avatar: null, subs: '1.2萬' }, items: [], theme: 'auto', device: 'auto' };
+let S = { profile: { channel: '我的頻道', avatar: null, subs: '1.2萬' }, items: [], theme: 'auto', device: 'auto', lang: 'zhmix' };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
 function applyTheme() {
   const dark = S.theme === 'dark' || (S.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -68,9 +68,22 @@ const mine = it => ({
 });
 const myVideos = () => S.items.filter(i => i.thumb).map(mine);
 const byId = id => { const m = S.items.find(i => i.id === id); if (m) return mine(m); const v = D.videos.find(v => v.id === id); return v ? real(v) : null; };
+/* recommendation language mix: 'zhmix' approximates what a Chinese-speaking viewer gets (mostly zh, some en/ja) */
+const LANGW = { zhmix: { zh: 0.7, en: 0.2, ja: 0.1 }, zh: { zh: 1 }, en: { en: 1 }, ja: { ja: 1 }, all: null };
+function picker(items) {
+  const w = LANGW[S.lang], langs = w ? Object.keys(w).filter(l => items.some(x => x.lang === l)) : [];
+  if (!langs.length) { let pool = []; return () => { if (!pool.length) pool = shuffle(items); return pool.pop(); }; }
+  const total = langs.reduce((a, l) => a + w[l], 0), pools = {};
+  return () => {
+    let r = Math.random() * total, l = langs[langs.length - 1];
+    for (const k of langs) { if ((r -= w[k]) < 0) { l = k; break; } }
+    if (!pools[l] || !pools[l].length) pools[l] = shuffle(items.filter(x => x.lang === l));
+    return pools[l].pop();
+  };
+}
 function stream(excludeId) {
-  let pool = [];
-  return () => { if (!pool.length) pool = shuffle(D.videos.filter(v => v.id !== excludeId)); return real(pool.pop()); };
+  const nx = picker(D.videos.filter(v => v.id !== excludeId));
+  return () => real(nx());
 }
 /* take n from stream, drop my videos into random distinct slots among the first `within` */
 function seeded(next, n, within, excludeId) {
@@ -80,8 +93,8 @@ function seeded(next, n, within, excludeId) {
   slots.forEach((p, i) => list.splice(p, 0, mv[i]));
   return list;
 }
-let shortPool = [];
-const nextShort = () => { if (!shortPool.length) shortPool = shuffle(D.shorts); return shortPool.pop(); };
+let shortNext = picker(D.shorts);
+const nextShort = () => shortNext();
 
 /* ---------- templates ---------- */
 const img = v => `<img src="${esc(v.thumb)}" loading="lazy" referrerpolicy="no-referrer"${v.fb ? ` onload="tf(this,'${v.fb}')" onerror="tf(this,'${v.fb}')"` : ''}>`;
@@ -188,7 +201,8 @@ let spList = [], spI = 0;
 function buildShorts(id) {
   if (!D.shorts.length) { location.hash = '#/'; return; }
   if (!spList.length || (id && spList[spI]?.id !== id)) {
-    spList = shuffle(D.shorts); const k = spList.findIndex(s => s.id === id);
+    const w = LANGW[S.lang], pool = w ? D.shorts.filter(x => w[x.lang]) : D.shorts;
+    spList = shuffle(pool.length ? pool : D.shorts); const k = spList.findIndex(s => s.id === id);
     if (k > 0) [spList[0], spList[k]] = [spList[k], spList[0]]; spI = 0;
   }
   const s = spList[spI];
@@ -356,6 +370,7 @@ function drawFab() {
   const seg = (grp, cur, opts) => `<div class="fseg">${opts.map(o => `<button data-f="${grp}" data-v="${o[0]}"${cur === o[0] ? ' class="on"' : ''}>${o[1]}</button>`).join('')}</div>`;
   fabMenu.innerHTML = `<label>裝置</label>${seg('device', S.device, [['desktop', '電腦版'], ['mobile', '手機 App'], ['auto', '自動']])}
     <label>頁面</label>${seg('page', page, [['home', '主頁'], ['watch', '影片頁'], ['shorts', 'Shorts']])}
+    <label>推薦語言</label>${seg('lang', S.lang, [['zhmix', '中文為主'], ['zh', '中'], ['en', '英'], ['ja', '日'], ['all', '全部']])}
     <label>外觀</label>${seg('theme', S.theme, [['dark', '深色'], ['light', '淺色'], ['auto', '跟隨系統']])}
     <div class="fact"><button data-f="edit">${ic('image')}修改我的縮圖</button><button data-f="shuffle">${ic('shuffle')}重新洗牌</button></div>`;
 }
@@ -368,6 +383,7 @@ fabMenu.onclick = e => {
   const f = b.dataset.f, v = b.dataset.v;
   if (f === 'edit') { toggleFab(false); return openSettings(); }
   if (f === 'shuffle') { toggleFab(false); if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); return; }
+  if (f === 'lang') { S.lang = v; saveS(); shortNext = picker(D.shorts); spList = []; if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); }
   if (f === 'theme') { S.theme = v; saveS(); applyTheme(); }
   if (f === 'device') { S.device = v; saveS(); applyDevice(); setCols(); if (page === 'home') layoutHome(); else route(); }
   if (f === 'page') {

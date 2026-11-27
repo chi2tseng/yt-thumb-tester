@@ -1,0 +1,73 @@
+# handle	lang	[exclude]   -- channel language map for shorts_merge.py
+# original set (first 108 rows)
+@kookiefunk	zh
+@CankingSketch	zh
+@Nuomi	zh
+@ami.moment	zh
+@fernweh-art	zh
+@rokku_sama	zh
+@antilousart	zh
+@YUANCHi	zh
+@AnnaBucciarelli	en
+@DrawSmart1	en
+@Drawfee	en
+@MyArtShine	en
+@drawholic	en
+@easydrawingdiy	en
+@howardglee	en
+@millkun	ja
+# zh additions
+@krenzsartwork5373	zh
+@zudarts	zh
+@doudoutown	zh
+@shiuebess	zh
+@sorianocienna	zh
+@letsdraw7082	zh
+@hua999	zh
+@BirBir-Chiao	zh
+@ariesmartha	zh
+@niuniuijianbihua	zh
+@Dsesame-	zh
+@AhuGuo_artist	zh
+@TienNguyen-im2yq	zh
+@ArtHuangZhengji	zh
+@大萌的神奇畫筆	zh
+@胡手工繪繪芯	zh
+@天天ai塗畫	zh
+@七宝简笔画	zh
+@素描轻松学	zh
+@vx-youhua32	zh
+@mibaobaba521	zh
+@创意简笔画	zh
+@howtodraw2755	zh
+@绘画世界-y6b	zh
+@magicartdrawing	zh
+@插畫師小木	zh	exclude
+@procreate繪畫教程	zh	exclude
+@haharita	zh	exclude
+@JingJingArt	zh	exclude
+@IvyMama_draws	zh	exclude
+@MarikaVtuber	zh	exclude
+@ginadesperado	zh	exclude
+# ja additions
+@otedamaart	ja
+@haru_atelier	ja
+@卯月はる-j3m	ja
+@laraa4467	ja
+@kaitekiart7666	ja
+@srkmnnmn	ja
+@saitonaoki2	ja
+@yukoring	ja
+@KozueChibaManga	ja
+@deepblizzard	ja
+@うに-illusutration	ja
+@toaruocha	ja
+# en additions
+@MisterBrushArt	en
+@qwearts	en
+@SayahArts	en
+@nataszko_	en
+@ThalvoryArt	en
+@TyoStoryDrawings	en
+@katehollomanart	en
+@ForeverDansky	en	exclude
