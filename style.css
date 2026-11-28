@@ -235,6 +235,7 @@ body.bigside .cv h3{font-size:18px;line-height:26px;padding-right:0}
 /* ================= phone layout (m.youtube.com measurements + YouTube app structure) ================= */
 #tabbar{display:none}
 body.m .m-only{display:inline-flex!important}
+body.m .mrow .d-only{display:inline!important}
 body.m .d-only,body.m #guide,body.m #mini,body.m .mh-center,body.m .create,body.m .me,body.m #guideBtn,body.m .sp-nav,body.m .side-chips,body.m .cm-h,body.m .cm-add,body.m .cm,body.m .pc,body.m .shelf-h .ibtn,body.m .scard .kebab{display:none!important}
 body.m #masthead{height:48px;padding:0}
 body.m .logo{padding:14px 12px;height:48px}
@@ -249,27 +250,15 @@ body.m #tabbar{position:fixed;inset:auto 0 0 0;height:calc(56px + env(safe-area-
 #tabbar .plus{justify-content:center;padding:0}
 #tabbar .plus div{width:40px;height:40px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center}
 #tabbar .av{width:24px;height:24px;font-size:11px}
-body.m .chips{top:48px;height:48px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
+body.m .chips{top:48px;height:40px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
 body.m .chips::-webkit-scrollbar,body.m .acts::-webkit-scrollbar{display:none}
-body.m .chip{margin-right:8px}
 .chip.explore{padding:0 8px}
 body.m #feed{padding:0 0 24px}
 body.m .grid{display:block}
-body.m .card{margin-bottom:12px}
 body.m .card .thumb{border-radius:0}
-body.m .info{padding:4px 0 0 12px}
-body.m .info .av{width:40px;height:40px;margin:8px 12px 0 0}
-body.m .info .txt{margin-top:8px}
-body.m .info h3{font:400 14px/17.5px Roboto,"Noto Sans TC",sans-serif;margin-bottom:3px;padding:0}
-body.m .mrow{font-size:12px;line-height:14.4px;margin:0;color:var(--text);opacity:.6;white-space:normal;display:block}
-body.m .mrow svg{display:none}
-body.m .mrow .dl{margin:0}
-body.m .mrow .dl:before{content:" • "}
-body.m .kebab{position:static;width:48px;height:48px;flex:none}
 body.m .shelf{padding:0 12px;margin:8px 0 24px}
 body.m .shelf-h{height:28px;margin:0 0 12px}
 body.m .shelf-h span{font-size:18px}
-body.m .shelf-row{grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:8px}
 body.m .scard{border-radius:12px;overflow:hidden;color:#fff}
 body.m .scard .thumb{border-radius:12px}
 body.m .scard .thumb:after{content:"";position:absolute;inset:50% 0 0 0;background:linear-gradient(transparent,rgba(0,0,0,.7))}
@@ -407,3 +396,41 @@ body.m .ch-sgrid .scard .sub{line-height:18px}
 body.m .ch-sec{margin:24px 12px 0;font-size:18px;line-height:22px}
 body.m .ch-sec+.ch-grid,body.m .ch-sec+.ch-sgrid{margin-top:0}
 body.m .ch-sec+.ch-sgrid{margin-top:12px}
+
+/* phone = YouTube app after the Nov 2026 redesign (sizes estimated from 9to5Google's device screenshots, 412dp wide):
+   text tabs under the logo, cards with "channel ▷views age", icon-only bottom bar with 4 buttons */
+.mtab{font:500 15px/20px Roboto,"Noto Sans TC",sans-serif;height:40px;margin-right:22px;flex:none;align-items:center;border-bottom:2px solid transparent;border-top:2px solid transparent}
+.mtab.on{border-bottom-color:#f03}
+.mtab.plus{margin-right:14px}
+.mtab.plus svg{width:20px;height:20px}
+body.m .mh-end .ms{font-size:24px}
+body.m #tabbar{height:calc(48px + env(safe-area-inset-bottom));border-top:0;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+body.m #tabbar a,body.m #tabbar button{justify-content:center;padding:0}
+body.m #tabbar span{display:none}
+body.m #tabbar .plus div{width:24px;height:24px;background:none;border:1.6px solid currentColor}
+body.m #tabbar .plus svg{width:16px;height:16px}
+body.m #main{padding-bottom:48px}
+body.m .card:not(.cc){margin-bottom:24px}
+body.m .card:not(.cc) .info{padding:10px 0 0 12px}
+body.m .card:not(.cc) .info .av{width:32px;height:32px;margin:0 10px 0 0}
+body.m .card:not(.cc) .info .txt{flex:1;min-width:0}
+body.m .card:not(.cc) .info h3{font:500 15px/20px Roboto,"Noto Sans TC",sans-serif;padding:0}
+body.m .card:not(.cc) .mrow{font-size:12px;line-height:16px;margin-top:2px}
+body.m .card:not(.cc) .mrow svg{width:10px;height:10px;margin-right:2px}
+body.m .card:not(.cc) .mrow .dl{margin:0 3px}
+body.m .mrow .m-only{display:none!important}
+body.m .card .kebab{position:static;width:44px;height:40px;flex:none;margin-top:-10px}
+body.m .card:not(.cc) .kebab svg{transform:rotate(90deg);width:20px;height:20px}
+/* channel-page rows keep the measured m.youtube.com look */
+body.m .cc .mrow{font-size:12px;line-height:15px;margin:0;color:var(--text);opacity:.6;white-space:normal;display:block}
+body.m .cc .mrow svg{display:none}
+body.m .cc .mrow .dl{margin:0}
+body.m .cc .mrow .dl:before{content:" • "}
+body.m .cc .mrow .d-only{display:none!important}
+body.m .cc .mrow .m-only{display:inline!important}
+body.m .cc .kebab{width:48px;height:48px;margin:0}
+body.m .shelf-row{display:flex;overflow-x:auto;gap:8px;scrollbar-width:none;margin-right:-12px;padding-right:12px}
+body.m .shelf-row::-webkit-scrollbar{display:none}
+body.m .shelf-row .scard{width:178px;flex:none}
+body.m .ch-sgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.m .cc .info h3{font:400 14px/17.5px Roboto,"Noto Sans TC",sans-serif;padding:0}

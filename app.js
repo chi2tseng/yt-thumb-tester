@@ -124,7 +124,7 @@ function buildChrome() {
   const meAv = avatar(S.profile.channel, S.profile.avatar);
   $('#masthead').innerHTML = `<div class="mh-start"><button class="ibtn" id="guideBtn">${I('menu')}</button><a class="logo" href="#/" id="logo">${SVG.logo}<sup>TW</sup></a></div>
     <div class="mh-center"><div class="search"><input placeholder="搜尋" spellcheck="false"><button>${I('search')}</button></div><button class="ibtn mic">${I('mic')}</button></div>
-    <div class="mh-end"><button class="create" data-set>${I('plus')}建立</button><button class="ibtn m-only">${I('cast')}</button><button class="ibtn bell">${I('bell')}<b>9+</b></button><button class="ibtn m-only">${I('search')}</button><button class="me" data-set>${meAv}</button></div>`;
+    <div class="mh-end"><button class="create" data-set>${I('plus')}建立</button><button class="ibtn m-only">${ic('forum')}</button><button class="ibtn bell">${I('bell')}<b>9+</b></button><button class="ibtn m-only">${I('search')}</button><button class="me" data-set>${meAv}</button></div>`;
   const g = (i, t, on) => `<a href="#/"${on ? ' class="on"' : ''}>${ICON[i] ? I(i) : SVG[i]}<span>${t}</span></a>`;
   const hd = t => `<a class="hd" href="#/"><span>${t}</span>${I('chevR', 16)}</a>`;
   const seen = new Set(), chans = D.videos.filter(v => v.avatar && !seen.has(v.channel) && seen.add(v.channel)).slice(0, 7);
@@ -138,10 +138,12 @@ function buildChrome() {
   const m = (i, t, href = '#/') => `<a href="${href}">${I(i)}<span>${t}</span></a>`;
   $('#mini').innerHTML = m('home', '首頁') + m('shorts', 'Shorts', '#/shorts') + m('subs', '訂閱內容') + m('you', '你');
   $('#tabbar').innerHTML = `<a href="#/">${I('home')}<span>首頁</span></a><a href="#/shorts">${I('shorts')}<span>Shorts</span></a>
-    <button class="plus" data-set><div>${I('plus')}</div></button><a href="#/">${I('subs')}<span>訂閱內容</span></a><button data-set>${meAv}<span>你</span></button>`;
+    <button class="plus" data-set><div>${I('plus')}</div></button><button data-set>${meAv}<span>你</span></button>`;
   const chips = ['全部', '音樂', '繪畫', 'Podcast', '素描', '合輯', '動畫', '水彩畫', '視覺藝術', '插畫', '最新上傳', '已觀看', '讓你耳目一新'];
-  $('#chips').innerHTML = `<button class="chip explore m-only">${I('compass')}</button>` + chips.map((c, i) => `<button class="chip${i ? '' : ' on'}">${c}</button>`).join('');
-  $('#chips').onclick = e => { const b = e.target.closest('.chip'); if (!b || b.classList.contains('explore')) return; $('#chips .on').classList.remove('on'); b.classList.add('on'); buildHome(); scrollTo(0, 0); };
+  const mtabs = ['首頁', '訂閱內容', '電影與電視節目', '音樂', '直播', '更多'];
+  $('#chips').innerHTML = chips.map((c, i) => `<button class="chip d-only${i ? '' : ' on'}">${c}</button>`).join('')
+    + `<button class="mtab plus m-only">${I('plus')}</button>` + mtabs.map((c, i) => `<button class="mtab m-only${i ? '' : ' on'}">${c}</button>`).join('');
+  $('#chips').onclick = e => { const b = e.target.closest('.chip,.mtab'); if (!b || b.classList.contains('plus')) return; const k = b.classList.contains('mtab') ? '.mtab' : '.chip'; $('#chips ' + k + '.on').classList.remove('on'); b.classList.add('on'); buildHome(); scrollTo(0, 0); };
   $('#guideBtn').onclick = () => {
     if (document.body.classList.contains('nog') || innerWidth <= 1312) document.body.classList.toggle('drawer');
     else document.body.classList.toggle('mini');
