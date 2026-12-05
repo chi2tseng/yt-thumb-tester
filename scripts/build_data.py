@@ -22,7 +22,7 @@ for x in videos + shorts: x["lang"] = known.get(x["channel"]) or guess(text[x["c
 
 # channel pages: channels with >= 30k subscribers that have a scraped full video list (data/ch/<key>.json -> .js)
 channels = {}
-for c in load("channels.json") + load("channels_add.json"):
+for c in load("channels.json") + load("channels_add.json") + load("channels_vlog.json"):
     f = d / "ch" / f"{c.get('key')}.json"
     if (c.get("subs") or 0) < 30000 or not f.exists(): continue
     j = json.loads(f.read_text(encoding="utf-8-sig"))
