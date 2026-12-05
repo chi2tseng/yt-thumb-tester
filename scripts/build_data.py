@@ -2,8 +2,8 @@
 import json, pathlib, re, collections
 d = pathlib.Path(__file__).resolve().parent.parent / "data"
 load = lambda n: json.loads((d / n).read_text(encoding="utf-8-sig")) if (d / n).exists() else []
-videos = [v for v in load("videos.json") + load("videos_add.json") if v.get("id") and v.get("title") and (v.get("views") or 0) >= 70000]
-shorts = [s for s in load("shorts.json") + load("shorts_add.json") if s.get("id") and s.get("title") and (s.get("views") or 0) >= 70000]
+videos = [v for v in load("videos.json") + load("videos_add.json") + load("videos_vlog.json") if v.get("id") and v.get("title") and (v.get("views") or 0) >= 70000]
+shorts = [s for s in load("shorts.json") + load("shorts_add.json") + load("shorts_vlog.json") if s.get("id") and s.get("title") and (s.get("views") or 0) >= 70000]
 dedup = lambda xs: list({x["id"]: x for x in reversed(xs)}.values())[::-1]
 videos, shorts = dedup(videos), dedup(shorts)
 vid_ids = {v["id"] for v in videos}
@@ -35,5 +35,5 @@ for c in load("channels.json") + load("channels_add.json"):
 
 out = "window.YT_DATA=" + json.dumps({"videos": videos, "shorts": shorts, "channels": channels}, ensure_ascii=False, separators=(",", ":")) + ";"
 (d / "data.js").write_text(out, encoding="utf-8")
-cnt = lambda xs: dict(collections.Counter(x["lang"] for x in xs))
+cnt = lambda xs: dict(collections.Counter(x.get("cat", "art") + "/" + x["lang"] for x in xs))
 print(f"videos={len(videos)} {cnt(videos)} channels={len({v['channel'] for v in videos})} | shorts={len(shorts)} {cnt(shorts)} | channel pages={len(channels)}")

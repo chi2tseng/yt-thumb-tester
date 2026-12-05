@@ -38,8 +38,12 @@ function avatar(name, img, at = '') {
 
 /* ---------- state (my thumbnails) ---------- */
 const KEY = 'ytsim.v1';
-let S = { profile: { channel: '我的頻道', avatar: null, subs: '1.2萬' }, items: [], theme: 'auto', device: 'auto', lang: 'zhmix', years: 0 };
+let S = { profile: { channel: '我的頻道', avatar: null, subs: '1.2萬' }, items: [], theme: 'auto', device: 'auto', lang: 'zhmix', years: 0, cat: 'art' };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+/* content category: the feed only shows other channels' videos of the chosen type (art = drawing/design, vlog = travel vlog) */
+const ALL = { videos: D.videos, shorts: D.shorts };
+function applyCat() { const f = x => (x.cat || 'art') === S.cat; D.videos = ALL.videos.filter(f); D.shorts = ALL.shorts.filter(f); if (!D.videos.length) { S.cat = 'art'; applyCat(); } }
+applyCat();
 function applyTheme() {
   const dark = S.theme === 'dark' || (S.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -71,7 +75,7 @@ const mine = it => ({
 });
 const extra = new Map(); // videos opened from a channel page
 const myVideos = () => S.items.filter(i => i.thumb).map(mine);
-const byId = id => { const m = S.items.find(i => i.id === id); if (m) return mine(m); const v = D.videos.find(v => v.id === id); return v ? real(v) : extra.get(id) || null; };
+const byId = id => { const m = S.items.find(i => i.id === id); if (m) return mine(m); const v = ALL.videos.find(v => v.id === id); return v ? real(v) : extra.get(id) || null; };
 /* recommendation language mix: 'zhmix' approximates what a Chinese-speaking viewer gets (mostly zh, some en/ja) */
 const LANGW = { zhmix: { zh: 0.7, en: 0.2, ja: 0.1 }, zh: { zh: 1 }, en: { en: 1 }, ja: { ja: 1 }, all: null };
 function picker(items) {
@@ -139,7 +143,8 @@ function buildChrome() {
   $('#mini').innerHTML = m('home', '首頁') + m('shorts', 'Shorts', '#/shorts') + m('subs', '訂閱內容') + m('you', '你');
   $('#tabbar').innerHTML = `<a href="#/">${I('home')}<span>首頁</span></a><a href="#/shorts">${I('shorts')}<span>Shorts</span></a>
     <button class="plus" data-set><div>${I('plus')}</div></button><button data-set>${meAv}<span>你</span></button>`;
-  const chips = ['全部', '音樂', '繪畫', 'Podcast', '素描', '合輯', '動畫', '水彩畫', '視覺藝術', '插畫', '最新上傳', '已觀看', '讓你耳目一新'];
+  const chips = S.cat === 'vlog' ? ['全部', '音樂', '旅遊', 'Vlog', '日本', 'Podcast', '美食', '合輯', '自由行', '直播中', '最新上傳', '已觀看', '讓你耳目一新']
+    : ['全部', '音樂', '繪畫', 'Podcast', '素描', '合輯', '動畫', '水彩畫', '視覺藝術', '插畫', '最新上傳', '已觀看', '讓你耳目一新'];
   const mtabs = ['首頁', '訂閱內容', '電影與電視節目', '音樂', '直播', '更多'];
   $('#chips').innerHTML = chips.map((c, i) => `<button class="chip d-only${i ? '' : ' on'}">${c}</button>`).join('')
     + `<button class="mtab plus m-only">${I('plus')}</button>` + mtabs.map((c, i) => `<button class="mtab m-only${i ? '' : ' on'}">${c}</button>`).join('');
@@ -421,7 +426,8 @@ modal.addEventListener('drop', e => { const d = e.target.closest('.drop'); if (d
 const fab = $('#fab'), fabMenu = $('#fabMenu');
 function drawFab() {
   const seg = (grp, cur, opts) => `<div class="fseg">${opts.map(o => `<button data-f="${grp}" data-v="${o[0]}"${cur === o[0] ? ' class="on"' : ''}>${o[1]}</button>`).join('')}</div>`;
-  fabMenu.innerHTML = `<label>裝置</label>${seg('device', S.device, [['desktop', '電腦版'], ['mobile', '手機 App'], ['auto', '自動']])}
+  fabMenu.innerHTML = `<label>類型</label>${seg('cat', S.cat, [['art', '繪畫・設計'], ['vlog', '旅遊 Vlog']])}
+    <label>裝置</label>${seg('device', S.device, [['desktop', '電腦版'], ['mobile', '手機 App'], ['auto', '自動']])}
     <label>頁面</label>${seg('page', page, [['home', '主頁'], ['watch', '影片頁'], ['shorts', 'Shorts']])}
     <label>推薦語言</label>${seg('lang', S.lang, [['zhmix', '中文為主'], ['zh', '中'], ['en', '英'], ['ja', '日'], ['all', '全部']])}
     <label>上傳時間</label>${seg('years', String(S.years || 0), [['0', '不限'], ['1', '1 年內'], ['2', '2 年內'], ['3', '3 年內'], ['5', '5 年內']])}
@@ -437,6 +443,7 @@ fabMenu.onclick = e => {
   const f = b.dataset.f, v = b.dataset.v;
   if (f === 'edit') { toggleFab(false); return openSettings(); }
   if (f === 'shuffle') { toggleFab(false); if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); return; }
+  if (f === 'cat') { S.cat = v; saveS(); applyCat(); shortNext = picker(D.shorts); spList = []; buildChrome(); if (page === 'home') { buildHome(); scrollTo(0, 0); } else if (page === 'watch') location.hash = '#/watch/' + D.videos[rnd(D.videos.length)].id; else route(); }
   if (f === 'lang') { S.lang = v; saveS(); shortNext = picker(D.shorts); spList = []; if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); }
   if (f === 'years') { S.years = +v; saveS(); if (page === 'home') { buildHome(); scrollTo(0, 0); } else route(); }
   if (f === 'theme') { S.theme = v; saveS(); applyTheme(); }
